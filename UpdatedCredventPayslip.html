@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credvent | Payroll Pro - Orange Edition</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { 
+            --brand-orange: #ff6b00; 
+            --dark-charcoal: #1a1a1a;
+            --soft-orange: #fff5ed;
+            --border-color: #e5e7eb;
+        }
+        
+        body { background: #f3f4f6; font-family: 'Inter', sans-serif; color: #374151; }
+        
+        .config-panel { background: white; border-radius: 16px; border-left: 5px solid var(--brand-orange); }
+        .form-label { font-weight: 600; font-size: 0.75rem; color: #4b5563; text-transform: uppercase; }
+        
+        #payslipContent { 
+            background: #fff; padding: 50px; border-radius: 4px;
+            width: 100%; max-width: 900px; margin: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .payslip-header { 
+            display: flex; justify-content: space-between; align-items: flex-start;
+            border-bottom: 3px solid var(--dark-charcoal); padding-bottom: 20px; margin-bottom: 30px;
+        }
+
+        .company-info h2 { color: var(--brand-orange); font-weight: 800; letter-spacing: -0.5px; margin: 0; }
+        .logo-display { max-height: 80px; max-width: 250px; object-fit: contain; }
+
+        .meta-strip { 
+            display: flex; justify-content: space-between; background: var(--dark-charcoal); 
+            color: white; padding: 12px 25px; border-radius: 6px; margin-bottom: 30px;
+        }
+
+        .info-section { 
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; margin-bottom: 30px;
+        }
+
+        .data-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; }
+        .data-row:last-child { border-bottom: none; }
+        .label { color: #6b7280; font-size: 0.85rem; font-weight: 500; }
+        .value { color: var(--dark-charcoal); font-weight: 700; }
+
+        .calc-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .calc-box { border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; }
+        .calc-header { background: var(--soft-orange); color: var(--brand-orange); padding: 12px 20px; font-weight: 800; text-transform: uppercase; font-size: 0.8rem; border-bottom: 1px solid var(--border-color); }
+        .calc-body { padding: 15px 20px; }
+
+        .net-pay-banner { 
+            margin-top: 30px; background: var(--brand-orange); color: white; 
+            padding: 25px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .amount-words-text { font-style: italic; font-size: 0.85rem; opacity: 0.9; }
+
+        @media print { .no-print { display: none; } #payslipContent { box-shadow: none; border: none; } }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid py-5">
+    <div class="row g-4 justify-content-center">
+        <!-- Input Controls -->
+        <div class="col-lg-3 no-print">
+            <div class="config-panel p-4 shadow-sm">
+                <h6 class="fw-800 mb-4" style="color: var(--brand-orange);">PAYROLL SETTINGS</h6>
+                
+                <div class="mb-3">
+                    <label class="form-label">Upload Company Logo</label>
+                    <input type="file" id="logoInput" class="form-control" onchange="handleLogoUpload(event)">
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label">Employee Name</label><input type="text" id="empName" class="form-control" value="John Doe" oninput="update()"></div>
+                    <div class="col-6">
+                        <label class="form-label">Month</label>
+                        <select id="payMonth" class="form-select" onchange="update()">
+                            <option value="January">January</option>
+                            <option value="February">February</option>
+                            <option value="March">March</option>
+                            <option value="April">April</option>
+                            <option value="May" selected>May</option>
+                            <option value="June">June</option>
+                            <option value="July">July</option>
+                            <option value="August">August</option>
+                            <option value="September">September</option>
+                            <option value="October">October</option>
+                            <option value="November">November</option>
+                            <option value="December">December</option>
+                        </select>
+                    </div>
+                    <div class="col-6"><label class="form-label">Year</label><input type="number" id="payYear" class="form-control" value="2026" oninput="update()"></div>
+                    <div class="col-6"><label class="form-label">Emp ID</label><input type="text" id="empId" class="form-control" value="CRD-001" oninput="update()"></div>
+                    <div class="col-6"><label class="form-label">Designation</label><input type="text" id="desig" class="form-control" value="Senior Analyst" oninput="update()"></div>
+                    <!-- DATE OF JOINING FIELD IS HERE -->
+                    <div class="col-12"><label class="form-label">Date of Joining</label><input type="date" id="doj" class="form-control" oninput="update()"></div>
+                </div>
+
+                <h6 class="fw-800 mt-4 mb-3" style="color: var(--brand-orange);">ATTENDANCE & GROSS</h6>
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label">Monthly Gross (₹)</label><input type="number" id="gross" class="form-control" value="50000" oninput="update()"></div>
+                    <div class="col-4"><label class="form-label">Absents</label><input type="number" id="fullDay" class="form-control" value="0" oninput="update()"></div>
+                    <div class="col-4"><label class="form-label">Half Days</label><input type="number" id="halfDay" class="form-control" value="0" oninput="update()"></div>
+                    <div class="col-4"><label class="form-label">Late Logins</label><input type="number" id="lateDay" class="form-control" value="0" oninput="update()"></div>
+                </div>
+
+                <div class="mt-4 p-3 rounded bg-light">
+                    <div class="form-check form-switch small">
+                        <input class="form-check-input" type="checkbox" id="pfToggle" checked onchange="update()">
+                        <label class="form-check-label">EPF (₹1800)</label>
+                    </div>
+                    <div class="form-check form-switch small mt-2">
+                        <input class="form-check-input" type="checkbox" id="ptToggle" checked onchange="update()">
+                        <label class="form-check-label">PT (₹200)</label>
+                    </div>
+                </div>
+
+                <button class="btn btn-dark w-100 mt-4 py-3 fw-bold" style="background: var(--brand-orange); border: none;" onclick="downloadPDF()">GENERATE PAYSLIP PDF</button>
+            </div>
+        </div>
+
+        <!-- Payslip Preview -->
+        <div class="col-lg-9">
+            <div id="payslipContent">
+                <div class="payslip-header">
+                    <div class="company-info">
+                        <h2>CREDVENT</h2>
+                        <p class="text-muted small mb-0 fw-600">ADVISORY PRIVATE LIMITED</p>
+                        <p class="text-muted" style="font-size: 11px; max-width: 300px;">#71/72 3rd floor Koramangala 5th block, Industrial layout, Bangalore - 560095</p>
+                    </div>
+                    <img id="pLogoDisplay" src="" class="logo-display" style="display:none;">
+                </div>
+
+                <div class="meta-strip">
+                    <span class="fw-700">PAYSLIP FOR THE MONTH OF <span id="pMonthYear" class="text-uppercase">MAY 2026</span></span>
+                    <span id="pIdDisplay" class="fw-600">ID: CRD-001</span>
+                </div>
+
+                <div class="info-section">
+                    <div class="info-column">
+                        <div class="data-row"><span class="label">Employee Name</span><span class="value" id="pName">---</span></div>
+                        <div class="data-row"><span class="label">Designation</span><span class="value" id="pDesig">---</span></div>
+                    </div>
+                    <div class="info-column">
+                        <div class="data-row"><span class="label">Date of Joining</span><span class="value" id="pDoj">---</span></div>
+                        <div class="data-row"><span class="label">Payment Mode</span><span class="value">Bank Transfer</span></div>
+                    </div>
+                </div>
+
+                <div class="calc-container">
+                    <div class="calc-box">
+                        <div class="calc-header">Earnings Breakup</div>
+                        <div class="calc-body">
+                            <div class="data-row"><span class="label">Basic Salary</span><span class="value">₹<span id="pBasic">0</span></span></div>
+                            <div class="data-row"><span class="label">HRA</span><span class="value">₹<span id="pHra">0</span></span></div>
+                            <div class="data-row"><span class="label">Conveyance</span><span class="value">₹<span id="pConv">0</span></span></div>
+                            <div class="data-row"><span class="label">Special Allowance</span><span class="value">₹<span id="pSpec">0</span></span></div>
+                            <div class="data-row mt-3 border-0"><span class="fw-800 text-dark">Gross Total</span><span class="fw-800 text-dark">₹<span id="pGrossDisplay">0</span></span></div>
+                        </div>
+                    </div>
+
+                    <div class="calc-box">
+                        <div class="calc-header">Deductions & LOP</div>
+                        <div class="calc-body">
+                            <div class="data-row"><span class="label">Loss of Pay <small id="pLopNote" class="d-block opacity-50"></small></span><span class="value text-danger">-₹<span id="pLopTotal">0</span></span></div>
+                            <div id="pPFRow" class="data-row"><span class="label">Provident Fund (EPF)</span><span class="value text-danger">-₹1,800</span></div>
+                            <div id="pPTRow" class="data-row"><span class="label">Professional Tax (PT)</span><span class="value text-danger">-₹200</span></div>
+                            <div class="data-row mt-3 border-0"><span class="fw-800 text-dark">Total Deductions</span><span class="fw-800 text-danger">₹<span id="pTotalDed">0</span></span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="net-pay-banner">
+                    <div>
+                        <div class="small fw-600 text-uppercase opacity-75">Net Payable Amount</div>
+                        <h1 class="mb-0 fw-800">₹<span id="pNet">0</span></h1>
+                    </div>
+                    <div class="text-end">
+                        <div class="small fw-600 text-uppercase opacity-75">Amount in Words</div>
+                        <div id="pAmountWords" class="amount-words-text">---</div>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-4 text-center border-top">
+                    <p class="text-muted" style="font-size: 10px;">This document is computer-generated and reflects payroll records as of the date of issue. No physical signature is required.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function handleLogoUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = document.getElementById('pLogoDisplay');
+                img.src = e.target.result;
+                img.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function numberToWords(num) {
+        const a = ['', 'One ', 'Two ', 'Three ', 'Four ', 'Five ', 'Six ', 'Seven ', 'Eight ', 'Nine ', 'Ten ', 'Eleven ', 'Twelve ', 'Thirteen ', 'Fourteen ', 'Fifteen ', 'Sixteen ', 'Seventeen ', 'Eighteen ', 'Nineteen '];
+        const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+        function format(n) {
+            if (n < 20) return a[n];
+            if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? ' ' + a[n % 10] : '');
+            if (n < 1000) return a[Math.floor(n / 100)] + 'Hundred ' + (n % 100 !== 0 ? format(n % 100) : '');
+            return '';
+        }
+        let n = Math.floor(num);
+        if (n === 0) return "Zero Rupees Only";
+        let str = "";
+        if (n >= 10000000) { str += format(Math.floor(n / 10000000)) + "Crore "; n %= 10000000; }
+        if (n >= 100000) { str += format(Math.floor(n / 100000)) + "Lakh "; n %= 100000; }
+        if (n >= 1000) { str += format(Math.floor(n / 1000)) + "Thousand "; n %= 1000; }
+        str += format(n);
+        return str.trim() + " Rupees Only";
+    }
+
+    function update() {
+        const gross = parseFloat(document.getElementById('gross').value) || 0;
+        const fullAbs = parseFloat(document.getElementById('fullDay').value) || 0;
+        const halfDays = parseFloat(document.getElementById('halfDay').value) || 0;
+        const lateDays = parseInt(document.getElementById('lateDay').value) || 0;
+
+        const daily = gross / 30;
+        const half = daily / 2;
+        let lateFine = 0;
+        if (lateDays > 0) {
+            lateFine = lateDays <= 3 ? lateDays * 150 : (3 * 150) + ((lateDays - 3) * 200);
+        }
+
+        const lopTotal = (fullAbs * daily) + (halfDays * half) + lateFine;
+        const pf = document.getElementById('pfToggle').checked ? 1800 : 0;
+        const pt = document.getElementById('ptToggle').checked ? 200 : 0;
+        const net = Math.max(0, Math.round(gross - lopTotal - pf - pt));
+
+        document.getElementById('pName').innerText = document.getElementById('empName').value || "---";
+        document.getElementById('pMonthYear').innerText = `${document.getElementById('payMonth').value} ${document.getElementById('payYear').value}`;
+        document.getElementById('pIdDisplay').innerText = `ID: ${document.getElementById('empId').value}`;
+        document.getElementById('pDesig').innerText = document.getElementById('desig').value;
+        
+        // MAPPING DATE OF JOINING
+        document.getElementById('pDoj').innerText = document.getElementById('doj').value || "---";
+
+        document.getElementById('pBasic').innerText = Math.round(gross * 0.5).toLocaleString('en-IN');
+        document.getElementById('pHra').innerText = Math.round(gross * 0.3).toLocaleString('en-IN');
+        document.getElementById('pConv').innerText = Math.round(gross * 0.1).toLocaleString('en-IN');
+        document.getElementById('pSpec').innerText = Math.round(gross * 0.1).toLocaleString('en-IN');
+        
+        document.getElementById('pGrossDisplay').innerText = gross.toLocaleString('en-IN');
+        document.getElementById('pLopTotal').innerText = Math.round(lopTotal).toLocaleString('en-IN');
+        document.getElementById('pLopNote').innerText = `(${fullAbs} Abs, ${halfDays} Half, ${lateDays} Late)`;
+        document.getElementById('pTotalDed').innerText = Math.round(lopTotal + pf + pt).toLocaleString('en-IN');
+        document.getElementById('pNet').innerText = net.toLocaleString('en-IN');
+        document.getElementById('pAmountWords').innerText = numberToWords(net);
+        
+        document.getElementById('pPFRow').style.display = pf > 0 ? 'flex' : 'none';
+        document.getElementById('pPTRow').style.display = pt > 0 ? 'flex' : 'none';
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('payslipContent');
+        const emp = document.getElementById('empName').value || 'Employee';
+        html2canvas(element, { scale: 3 }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const width = pdf.internal.pageSize.getWidth();
+            const height = (canvas.height * width) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 0, 10, width, height);
+            pdf.save(`Payslip_${emp}_${document.getElementById('payMonth').value}.pdf`);
+        });
+    }
+
+    update();
+</script>
+</body>
+</html>
